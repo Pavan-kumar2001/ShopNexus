@@ -1,11 +1,16 @@
 package com.ecom.ShopNexus.product.service;
 
 import com.ecom.ShopNexus.common.exception.ResourceNotFoundException;
+import com.ecom.ShopNexus.product.dto.PageResponse;
 import com.ecom.ShopNexus.product.dto.ProductRequest;
 import com.ecom.ShopNexus.product.dto.ProductResponse;
 import com.ecom.ShopNexus.product.entity.Product;
 import com.ecom.ShopNexus.product.repository.ProductRepository;
 import org.jspecify.annotations.Nullable;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -20,20 +25,15 @@ public class ProductServiceImpl implements ProductService{
 
     @Override
     public ProductResponse create(ProductRequest request) {
-        Product product = new Product(null,
-                request.getName(),
-                request.getDescription(),
-                request.getPrice(),
-                request.getStock());
-
-        return map(productRepository.save(product));
+        Product product = mapToProduct(request); // Use your existing helper
+        return mapToResponse(productRepository.save(product));
     }
 
     @Override
     public List<ProductResponse> getAll() {
         return productRepository.findAll()
                 .stream()
-                .map(this::map)
+                .map(this::mapToResponse)
                 .toList();
     }
 
@@ -41,7 +41,7 @@ public class ProductServiceImpl implements ProductService{
     public ProductResponse getById(Long id) {
         Product product = productRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Product not found"));
-        return map(product);
+        return mapToResponse(product);
     }
 
     @Override
@@ -54,13 +54,24 @@ public class ProductServiceImpl implements ProductService{
         product.setPrice(request.getPrice());
         product.setStock(request.getStock());
 
-        return map(productRepository.save(product));
+        return mapToResponse(productRepository.save(product));
     }
 
     @Override
     public void delete(Long id) {
         productRepository.deleteById(id);
     }
+
+    @Override
+    public Page<Product> getAllByPagination(
+            int page,
+            int size
+    ) {
+        Pageable pageable = PageRequest.of(page, size);
+        return productRepository.findAll(pageable);
+    }
+
+
 
     @Override
     public @Nullable List<ProductResponse> createAll(List<ProductRequest> reqs) {
@@ -82,7 +93,7 @@ public class ProductServiceImpl implements ProductService{
         return product;
     }
 
-    private ProductResponse map(Product p) {
+    private ProductResponse mapToResponse(Product p) {
         return new ProductResponse(
                 p.getId(), p.getName(), p.getDescription(), p.getPrice(), p.getStock());
     }
